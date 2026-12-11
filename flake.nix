@@ -12,14 +12,12 @@
       pkgs = import nixpkgs {
         inherit system;
       };
-      pyproject = fromTOML (builtins.readFile ./secretspec-py/pyproject.toml);
     in
     {
       packages.${system} = rec {
         default = pkgs.python3.pkgs.callPackage (./package.nix) {
           self = ./.;
           lib = pkgs.lib;
-          pyproject = pyproject;
         };
         secretspec = default;
       };

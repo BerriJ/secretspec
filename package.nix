@@ -1,13 +1,16 @@
 {
   self,
   lib,
-  pyproject,
   buildPythonPackage,
   rustPlatform,
   cmake,
   llvmPackages,
   pkg-config,
+  pytestCheckHook,
 }:
+let
+  pyproject = lib.importTOML ./secretspec-py/pyproject.toml;
+in
 buildPythonPackage {
   pname = pyproject.project.name;
   version = pyproject.project.version;
@@ -24,14 +27,17 @@ buildPythonPackage {
     lockFile = self + "/Cargo.lock";
   };
 
-  nativeBuildInputs = with rustPlatform; [
-    cargoSetupHook
-    maturinBuildHook
-  ] ++ [
-    cmake
-    pkg-config
-    rustPlatform.bindgenHook
-  ];
+  nativeBuildInputs =
+    with rustPlatform;
+    [
+      cargoSetupHook
+      maturinBuildHook
+    ]
+    ++ [
+      cmake
+      pkg-config
+      rustPlatform.bindgenHook
+    ];
 
   buildInputs = [
     llvmPackages.libclang.lib
@@ -43,9 +49,19 @@ buildPythonPackage {
     unset AWS_LC_SYS_USE_SYSTEM
   '';
 
-  # The upstream pytest setup rebuilds the extension with `maturin develop`,
-  # which requires a virtualenv and duplicates the wheel build performed above.
-  doCheck = false;
+  nativeCheckInputs = [
+    pytestCheckHook
+  ];
+
+  preCheck = ''
+    cd tests
+  '';
+
+  # The installed wheel already contains the extension. The upstream conftest
+  # rebuilds it with `maturin develop`, which is only needed for source trees.
+  pytestFlags = [
+    "--noconftest"
+  ];
 
   pythonImportsCheck = [
     "secretspec"
